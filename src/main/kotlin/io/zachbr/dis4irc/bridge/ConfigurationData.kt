@@ -19,8 +19,6 @@ data class BridgeConfiguration(
     val bridgeName: String,
     val announceJoinsQuits: Boolean,
     val announceExtras: Boolean,
-    /** Lowercased IRC nicks whose join/part/quit/kick messages are not announced */
-    val joinQuitIgnoreNicks: Set<String>,
     val channelMappings: List<ChannelMapping>,
     val irc: IrcConfiguration,
     val discord: DiscordConfiguration,
@@ -32,7 +30,6 @@ data class BridgeConfiguration(
                 "bridgeName='$bridgeName', " +
                 "announceJoinsQuits=$announceJoinsQuits, " +
                 "announceExtras=$announceExtras, " +
-                "joinQuitIgnoreNicks=$joinQuitIgnoreNicks, " +
                 "channelMappings=$channelMappings, " +
                 irc.toLoggable() + " " +
                 discord.toLoggable() + " " +
@@ -55,7 +52,9 @@ data class IrcConfiguration (
     val announceForwardedCommands: Boolean,
     val discordReplyContextLimit: Int,
     val startupRawCommands: List<String>,
-    val sendDiscordEmbeds: Boolean
+    val sendDiscordEmbeds: Boolean,
+    /** Lowercased IRC nicks whose join/part/quit/kick messages are not announced */
+    val joinQuitIgnoreNicks: Set<String>
 ) {
     fun toLoggable(): String {
         return "IrcConfiguration(" +
@@ -73,7 +72,8 @@ data class IrcConfiguration (
                 "announceForwardedCommands=$announceForwardedCommands, " +
                 "discordReplyContextLimit=$discordReplyContextLimit, " +
                 "startupRawCommands=$startupRawCommands" +
-                "sendDiscordEmbeds=$sendDiscordEmbeds" +
+                "sendDiscordEmbeds=$sendDiscordEmbeds, " +
+                "joinQuitIgnoreNicks=$joinQuitIgnoreNicks" +
                 ")"
     }
 }

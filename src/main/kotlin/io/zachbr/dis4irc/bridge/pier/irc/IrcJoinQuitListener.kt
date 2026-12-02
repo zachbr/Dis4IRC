@@ -12,8 +12,8 @@ import io.zachbr.dis4irc.bridge.message.IrcMessage
 import io.zachbr.dis4irc.bridge.message.IrcSender
 import net.engio.mbassy.listener.Handler
 import org.kitteh.irc.client.library.event.channel.ChannelJoinEvent
+import org.kitteh.irc.client.library.event.channel.ChannelKickEvent
 import org.kitteh.irc.client.library.event.channel.ChannelPartEvent
-import org.kitteh.irc.client.library.event.channel.UnexpectedChannelLeaveViaKickEvent
 import org.kitteh.irc.client.library.event.user.UserQuitEvent
 import java.time.Instant
 
@@ -57,18 +57,18 @@ class IrcJoinQuitListener(private val pier: IrcPier, private val ignoredNicks: S
     }
 
     @Handler
-    fun onUserKicked(event: UnexpectedChannelLeaveViaKickEvent) {
-        // don't log our own quitting
-        if (event.user.nick == pier.getBotNick() || isIgnored(event.target.nick)) {
+    fun onUserKicked(event: ChannelKickEvent) {
+        // don't log our own leaving or ignored targets
+        if (event.target.nick == pier.getBotNick() || isIgnored(event.target.nick)) {
             return
         }
 
         val receiveInstant = Instant.now()
-        logger.debug("IRC KICK ${event.channel.name} ${event.target.nick} by ${event.user.nick}")
+        logger.debug("IRC KICK ${event.channel.name} ${event.target.nick} by ${event.actor.name}")
 
         val sender = IrcSender("IRC", null)
         val source = event.channel.asBridgeSource()
-        val msgContent = "${event.user.nick} kicked ${event.target.nick} (${event.target.userString}@${event.target.host}) (${event.message})"
+        val msgContent = "${event.actor.name} kicked ${event.target.nick} (${event.target.userString}@${event.target.host}) (${event.message})"
         val message = IrcMessage(msgContent, sender, source, receiveInstant)
         pier.sendToBridge(message)
     }
