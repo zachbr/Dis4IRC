@@ -172,6 +172,9 @@ fun CommentedConfigurationNode.toBridgeConfiguration(): BridgeConfiguration {
         ircSendDiscordEmbedsNode.set(true)
     }
     val ircSendDiscordEmbeds = ircSendDiscordEmbedsNode.boolean
+    val discordApiKey = getStringNonNull("Discord API key cannot be null in $bridgeName!", "discord-api-key")
+    val announceJoinsQuits = this.node("announce-joins-and-quits").boolean
+    val announceExtras = this.node("announce-extras").boolean
     val joinQuitIgnoreNicksNode = this.node("irc", "join-quit-ignore-nicks")
     if (joinQuitIgnoreNicksNode.virtual()) {
         joinQuitIgnoreNicksNode.setList(String::class.java, emptyList())
@@ -181,9 +184,6 @@ fun CommentedConfigurationNode.toBridgeConfiguration(): BridgeConfiguration {
         .mapNotNull { it.string?.trim()?.lowercase() }
         .filter { it.isNotEmpty() }
         .toSet()
-    val discordApiKey = getStringNonNull("Discord API key cannot be null in $bridgeName!", "discord-api-key")
-    val announceJoinsQuits = this.node("announce-joins-and-quits").boolean
-    val announceExtras = this.node("announce-extras").boolean
     var discordActivityType = this.node("discord-options", "activity-type").string
     var discordActivityDesc = this.node("discord-options", "activity-desc").string
     var discordActivityUrl = this.node("discord-options", "activity-url").string
