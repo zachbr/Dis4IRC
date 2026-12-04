@@ -82,6 +82,10 @@ fun CommentedConfigurationNode.makeDefaultNode() {
     ircSendDiscordEmbeds.set(true)
     ircSendDiscordEmbeds.comment("Whether to send Discord channel embeds to IRC.")
 
+    val joinQuitIgnoreNicks = ircBaseNode.node("join-quit-ignore-nicks")
+    joinQuitIgnoreNicks.setList(String::class.java, emptyList())
+    joinQuitIgnoreNicks.comment("IRC nicknames whose joins, quits, parts, and kicks will not be relayed. Case-insensitive.")
+
     val discordApiKey = this.node("discord-api-key")
     discordApiKey.comment("Your discord API key you registered your bot with")
     discordApiKey.set("")
@@ -171,6 +175,15 @@ fun CommentedConfigurationNode.toBridgeConfiguration(): BridgeConfiguration {
     val discordApiKey = getStringNonNull("Discord API key cannot be null in $bridgeName!", "discord-api-key")
     val announceJoinsQuits = this.node("announce-joins-and-quits").boolean
     val announceExtras = this.node("announce-extras").boolean
+    val joinQuitIgnoreNicksNode = this.node("irc", "join-quit-ignore-nicks")
+    if (joinQuitIgnoreNicksNode.virtual()) {
+        joinQuitIgnoreNicksNode.setList(String::class.java, emptyList())
+        joinQuitIgnoreNicksNode.comment("IRC nicknames whose joins, quits, parts, and kicks will not be relayed. Case-insensitive.")
+    }
+    val joinQuitIgnoreNicks = joinQuitIgnoreNicksNode.childrenList()
+        .mapNotNull { it.string?.trim()?.lowercase() }
+        .filter { it.isNotEmpty() }
+        .toSet()
     var discordActivityType = this.node("discord-options", "activity-type").string
     var discordActivityDesc = this.node("discord-options", "activity-desc").string
     var discordActivityUrl = this.node("discord-options", "activity-url").string
@@ -262,7 +275,7 @@ fun CommentedConfigurationNode.toBridgeConfiguration(): BridgeConfiguration {
     val discordConfig = DiscordConfiguration(discordApiKey, webhookMappings, discordActivityType, discordActivityDesc, discordActivityUrl, discordOnlineStatus, discordSuppressUrlPreviews)
     val ircConfig = IrcConfiguration(ircHost, ircPass, ircPort, ircUseSsl, ircAllowBadSsl, ircNickName, ircUserName,
         ircRealName, ircAntiPing, ircUseNickNameColor, ircNoPrefixPattern, ircAnnounceForwards, ircDiscordReplyContextLimit,
-        ircCommandsList, ircSendDiscordEmbeds)
+        ircCommandsList, ircSendDiscordEmbeds, joinQuitIgnoreNicks)
 
     return BridgeConfiguration(
         bridgeName,
