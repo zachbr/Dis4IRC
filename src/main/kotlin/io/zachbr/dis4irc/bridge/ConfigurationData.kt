@@ -52,7 +52,9 @@ data class IrcConfiguration (
     val announceForwardedCommands: Boolean,
     val discordReplyContextLimit: Int,
     val startupRawCommands: List<String>,
-    val sendDiscordEmbeds: Boolean
+    val sendDiscordEmbeds: Boolean,
+    /** Lowercased IRC nicks whose join/part/quit/kick messages are not announced */
+    val joinQuitIgnoreNicks: Set<String>
 ) {
     fun toLoggable(): String {
         return "IrcConfiguration(" +
@@ -70,7 +72,8 @@ data class IrcConfiguration (
                 "announceForwardedCommands=$announceForwardedCommands, " +
                 "discordReplyContextLimit=$discordReplyContextLimit, " +
                 "startupRawCommands=$startupRawCommands" +
-                "sendDiscordEmbeds=$sendDiscordEmbeds" +
+                "sendDiscordEmbeds=$sendDiscordEmbeds, " +
+                "joinQuitIgnoreNicks=$joinQuitIgnoreNicks" +
                 ")"
     }
 }

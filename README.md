@@ -80,6 +80,8 @@ bridges {
         # Configuration for connecting to the IRC server
         irc {
             anti-ping=true
+            # IRC nicknames whose joins, quits, parts, and kicks will not be relayed. Case-insensitive.
+            join-quit-ignore-nicks=[]
             nickname=TestBridge2
             # Messages that match this regular expression will be passed to IRC without a user prefix
             no-prefix-regex="^\\.[A-Za-z0-9]"
