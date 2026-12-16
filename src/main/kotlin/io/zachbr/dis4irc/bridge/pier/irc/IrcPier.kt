@@ -16,6 +16,7 @@ import io.zachbr.dis4irc.bridge.pier.Pier
 import org.kitteh.irc.client.library.Client
 import org.kitteh.irc.client.library.Client.Builder.Server.SecurityType
 import org.kitteh.irc.client.library.element.Channel
+import org.kitteh.irc.client.library.feature.auth.SaslPlain
 import org.slf4j.Logger
 import java.time.Instant
 import java.util.regex.Pattern
@@ -64,6 +65,13 @@ class IrcPier(private val bridge: Bridge) : Pier {
         noPrefix = bridge.config.irc.noPrefixRegex
         antiPing = bridge.config.irc.antiPing
         referenceLengthLimit = bridge.config.irc.discordReplyContextLimit
+
+        // SASL happens during connection registration, so it has to be set up before connecting
+        bridge.config.irc.sasl?.let { sasl ->
+            logger.info("Using SASL PLAIN authentication as ${sasl.account}")
+            ircConn.authManager.addProtocol(SaslPlain(ircConn, sasl.account, sasl.password))
+            ircConn.eventManager.registerEventListener(IrcSaslListener(this))
+        }
 
         // connect
         ircConn.connect()

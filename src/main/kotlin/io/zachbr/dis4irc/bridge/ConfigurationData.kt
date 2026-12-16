@@ -54,7 +54,9 @@ data class IrcConfiguration (
     val startupRawCommands: List<String>,
     val sendDiscordEmbeds: Boolean,
     /** Lowercased IRC nicks whose join/part/quit/kick messages are not announced */
-    val joinQuitIgnoreNicks: Set<String>
+    val joinQuitIgnoreNicks: Set<String>,
+    /** Credentials for SASL PLAIN authentication, or null to not use SASL */
+    val sasl: IrcSaslConfiguration?
 ) {
     fun toLoggable(): String {
         return "IrcConfiguration(" +
@@ -73,8 +75,19 @@ data class IrcConfiguration (
                 "discordReplyContextLimit=$discordReplyContextLimit, " +
                 "startupRawCommands=$startupRawCommands" +
                 "sendDiscordEmbeds=$sendDiscordEmbeds, " +
-                "joinQuitIgnoreNicks=$joinQuitIgnoreNicks" +
+                "joinQuitIgnoreNicks=$joinQuitIgnoreNicks, " +
+                "sasl=$sasl" +
                 ")"
+    }
+}
+
+data class IrcSaslConfiguration(
+    val account: String,
+    val password: String
+) {
+    /** toString with no sensitive info, also used by IrcConfiguration's generated toString */
+    override fun toString(): String {
+        return "IrcSaslConfiguration(account='$account', password=${password.replace(MATCH_ALL_INDIV, "*")})"
     }
 }
 

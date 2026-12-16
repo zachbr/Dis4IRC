@@ -96,6 +96,19 @@ bridges {
             realname=BridgeBot
             send-discord-embeds=true
             server="irc.esper.net"
+            # Log in to an account (e.g. a NickServ account) with SASL PLAIN.
+            # Some networks require this, for example Libera.Chat for connections from some IP ranges.
+            # This sends the password in plain text unless use-ssl=true.
+            # Quote the password, or a # or // in it will start a comment.
+            # sasl {
+            #     account=BridgeBotAccount
+            #     password="hunter2"
+            # }
+            # Log in to the server with a PASS command. Normally, you do either this or SASL,
+            # but it's allowed to do both for the sake of less common server configs.
+            # Will send password in plain text unless use-ssl=true.
+            # password="hunter2"
+
             # Controls whether bridged nicknames will use color
             use-nickname-colors=true
             use-ssl=true
