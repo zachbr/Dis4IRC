@@ -98,7 +98,7 @@ bridges {
             server="irc.esper.net"
             # Log in to an account (e.g. a NickServ account) with SASL PLAIN.
             # Some networks require this, for example Libera.Chat for connections from some IP ranges.
-            # This sends the password in plain text unless use-ssl=true.
+            # This sends the password, so it requires use-ssl=true unless you set allow-passwords-without-ssl=true.
             # Quote the password, or a # or // in it will start a comment.
             # sasl {
             #     account=BridgeBotAccount

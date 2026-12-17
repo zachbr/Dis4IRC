@@ -74,4 +74,22 @@ class ConfigurationUtilsTest {
         notABlock.node("irc", "sasl").set(true)
         assertThrows(IllegalArgumentException::class.java) { notABlock.toBridgeConfiguration() }
     }
+
+    @Test
+    fun testPasswordsWithoutSsl() {
+        // SASL is new, so it can require the opt-in
+        val sasl = bridgeNode()
+        sasl.node("irc", "use-ssl").set(false)
+        sasl.node("irc", "sasl", "account").set("account")
+        sasl.node("irc", "sasl", "password").set("secret")
+        assertThrows(IllegalArgumentException::class.java) { sasl.toBridgeConfiguration() }
+        sasl.node("irc", "allow-passwords-without-ssl").set(true)
+        assertEquals(IrcSaslConfiguration("account", "secret"), sasl.toBridgeConfiguration().irc.sasl)
+
+        // irc.password only gets a warning, so that existing configs keep working
+        val pass = bridgeNode()
+        pass.node("irc", "use-ssl").set(false)
+        pass.node("irc", "password").set("secret")
+        assertEquals("secret", pass.toBridgeConfiguration().irc.password)
+    }
 }
