@@ -151,9 +151,13 @@ fun CommentedConfigurationNode.toBridgeConfiguration(): BridgeConfiguration {
 
     val ircHost = getStringNonNull("IRC hostname cannot be null in $bridgeName", "irc", "server")
     val ircPass = this.node("irc", "password").string // nullable
+    val ircSaslNode = this.node("irc", "sasl")
+    val ircSaslAccount = ircSaslNode.node("account").string // nullable
+    val ircSaslPassword = ircSaslNode.node("password").string // nullable
     val ircPort = this.node("irc", "port").int
     val ircUseSsl = this.node("irc", "use-ssl").boolean
     val ircAllowBadSsl = this.node("irc", "allow-invalid-ssl-certs").boolean
+    val ircAllowPasswordsWithoutSsl = this.node("irc", "allow-passwords-without-ssl").boolean
     val ircNickName = getStringNonNull("IRC nickname cannot be null in $bridgeName!", "irc", "nickname")
     val ircUserName = getStringNonNull("IRC username cannot be null in $bridgeName!", "irc", "username")
     val ircRealName = getStringNonNull("IRC realname cannot be null in $bridgeName!", "irc", "realname")
@@ -252,6 +256,32 @@ fun CommentedConfigurationNode.toBridgeConfiguration(): BridgeConfiguration {
         validateStringNotEmpty(ircPass, "IRC pass cannot be left empty")
     }
 
+    // Any sasl setting turns SASL on, so that a misspelled key is an error rather than silently ignored
+    var ircSasl: IrcSaslConfiguration? = null
+    if (!ircSaslNode.empty()) {
+        if (ircSaslAccount == null || ircSaslPassword == null) {
+            logger.error("IRC sasl needs both account and password for bridge: $bridgeName")
+            validated = false
+        } else {
+            validateStringNotEmpty(ircSaslAccount, "IRC SASL account cannot be left empty")
+            validateStringNotEmpty(ircSaslPassword, "IRC SASL password cannot be left empty")
+            ircSasl = IrcSaslConfiguration(ircSaslAccount, ircSaslPassword)
+        }
+    }
+
+    // Without TLS, anyone on the network path can read the passwords
+    if (!ircUseSsl && !ircAllowPasswordsWithoutSsl) {
+        if (ircSasl != null) {
+            logger.error("IRC SASL would send the password unencrypted because use-ssl is false " +
+                    "(set allow-passwords-without-ssl=true to allow this) for bridge: $bridgeName")
+            validated = false
+        } else if (ircPass != null) {
+            // Warning only for backwards compatibility
+            logger.warn("IRC password will be sent unencrypted because use-ssl is false " +
+                    "(set allow-passwords-without-ssl=true if that is intended) for bridge: $bridgeName")
+        }
+    }
+
     var ircNoPrefixPattern: Pattern? = null
     if (ircNoPrefix != null) {
         validateStringNotEmpty(ircNoPrefix, "IRC no prefix cannot be left empty")
@@ -275,7 +305,7 @@ fun CommentedConfigurationNode.toBridgeConfiguration(): BridgeConfiguration {
     val discordConfig = DiscordConfiguration(discordApiKey, webhookMappings, discordActivityType, discordActivityDesc, discordActivityUrl, discordOnlineStatus, discordSuppressUrlPreviews)
     val ircConfig = IrcConfiguration(ircHost, ircPass, ircPort, ircUseSsl, ircAllowBadSsl, ircNickName, ircUserName,
         ircRealName, ircAntiPing, ircUseNickNameColor, ircNoPrefixPattern, ircAnnounceForwards, ircDiscordReplyContextLimit,
-        ircCommandsList, ircSendDiscordEmbeds, joinQuitIgnoreNicks)
+        ircCommandsList, ircSendDiscordEmbeds, joinQuitIgnoreNicks, ircSasl)
 
     return BridgeConfiguration(
         bridgeName,
