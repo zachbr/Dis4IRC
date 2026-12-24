@@ -115,15 +115,16 @@ class Dis4IRC(args: Array<String>) {
             logger.debug("Default config written to $configPath")
         }
 
-        if (bridgesNode.isMap) {
-            bridgesNode.childrenMap().forEach { startBridge(it.value) }
-        } else {
-            logger.error("No bridge configurations found!")
+        // must happen before any bridge starts, a bridge that fails during startup will save its data on the way out
+        val savedData = kotlin.runCatching { loadBridgeData(SAVED_DATA_PATH) }.getOrElse {
+            logger.error("Unable to load bridge data", it)
+            JSONObject()
         }
 
-        kotlin.runCatching { loadBridgeData(SAVED_DATA_PATH) }.onFailure {
-            logger.error("Unable to load bridge data: $it")
-            it.printStackTrace()
+        if (bridgesNode.isMap) {
+            bridgesNode.childrenMap().forEach { startBridge(it.value, savedData) }
+        } else {
+            logger.error("No bridge configurations found!")
         }
 
         // re-save config now that bridges have init'd to hopefully update the file with any defaults
@@ -142,7 +143,7 @@ class Dis4IRC(args: Array<String>) {
     /**
      * Initializes and starts a bridge instance
      */
-    private fun startBridge(node: CommentedConfigurationNode) {
+    private fun startBridge(node: CommentedConfigurationNode, savedData: JSONObject) {
         logger.info("Starting bridge: ${node.key()}")
 
         val bridgeConf = node.toBridgeConfiguration()
@@ -152,6 +153,7 @@ class Dis4IRC(args: Array<String>) {
             throw IllegalArgumentException("Cannot register multiple bridges with the same name!")
         }
 
+        savedData.optJSONObject(bridgeConf.bridgeName)?.let { bridge.readSavedData(it) }
         bridgesByName[bridgeConf.bridgeName] = bridge
 
         bridge.startBridge()
@@ -215,20 +217,14 @@ class Dis4IRC(args: Array<String>) {
         println("Available under the MIT License")
     }
 
-    private fun loadBridgeData(path: Path) {
-        if (Files.notExists(path)) return
+    private fun loadBridgeData(path: Path): JSONObject {
+        if (Files.notExists(path)) return JSONObject()
 
         logger.debug("Loading bridge data from {}", path)
-        val json: JSONObject = Files.newInputStream(path, StandardOpenOption.READ).use {
+        return Files.newInputStream(path, StandardOpenOption.READ).use {
             val compressedIn = GZIPInputStream(it)
             val textIn = InputStreamReader(compressedIn, Charsets.UTF_8)
-            return@use JSONObject(textIn.readText())
-        }
-
-        bridgesByName.forEach { entry ->
-            if (json.has(entry.key)) {
-                entry.value.readSavedData(json.getJSONObject((entry.key)))
-            }
+            JSONObject(textIn.readText())
         }
     }
 
