@@ -62,8 +62,7 @@ class Configuration(pathIn: String) {
         try {
             configurationLoader.save(rootNode)
         } catch (ex: IOException) {
-            logger.error("Could not save configuration file!")
-            ex.printStackTrace()
+            logger.error("Could not save configuration file!", ex)
             return false
         }
 

@@ -34,6 +34,8 @@ class StatsCommand(private val bridge: Bridge) : Executor {
                 return false
             }
         }
+
+        bridge.logger.debug("StatsCommand: Ignoring request. Execution is rate limited")
         return true
     }
 

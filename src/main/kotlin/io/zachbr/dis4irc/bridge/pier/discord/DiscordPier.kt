@@ -63,25 +63,27 @@ class DiscordPier(private val bridge: Bridge) : Pier {
             discordApiBuilder.addEventListeners(DiscordJoinQuitListener(this))
         }
 
-        discordApi = discordApiBuilder
-            .build()
-            .awaitReady()
+        try {
+            discordApi = discordApiBuilder
+                .build()
+                .awaitReady()
+        } catch (ex: Exception) { // intentionally wide, may be non-JDA specific issues here
+            throw RuntimeException("Error while connecting to Discord: ${ex.message ?: ex.toString()}", ex)
+        }
 
         // init webhooks
         if (bridge.config.discord.webHooks.isNotEmpty()) {
             logger.info("Initializing Discord webhooks")
             val webhookErrorHandler = WebhookErrorHandler { client, message, throwable ->
-                logger.error("Webhook ${client.id}: $message")
-                throwable?.printStackTrace()
+                logger.error("Webhook ${client.id}: $message", throwable)
             }
 
             for (hook in bridge.config.discord.webHooks) {
                 val webhook: WebhookClient
                 try {
                     webhook = WebhookClientBuilder(hook.webhookUrl).build()
-                } catch (ex: IllegalArgumentException) {
-                    logger.error("Webhook for ${hook.discordChannel} with url ${hook.webhookUrl} is not valid!")
-                    ex.printStackTrace()
+                } catch (_: IllegalArgumentException) {
+                    logger.error("Webhook for ${hook.discordChannel} is not valid and will be ignored!")
                     continue
                 }
 

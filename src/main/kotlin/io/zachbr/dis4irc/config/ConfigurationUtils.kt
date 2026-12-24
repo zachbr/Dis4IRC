@@ -269,7 +269,7 @@ fun CommentedConfigurationNode.toBridgeConfiguration(): BridgeConfiguration {
     }
 
     if (!validated) {
-        throw IllegalArgumentException("Cannot start $bridgeName bridge with above configuration errors!")
+        throw IllegalArgumentException("Invalid configuration for bridge: $bridgeName")
     }
 
     val discordConfig = DiscordConfiguration(discordApiKey, webhookMappings, discordActivityType, discordActivityDesc, discordActivityUrl, discordOnlineStatus, discordSuppressUrlPreviews)

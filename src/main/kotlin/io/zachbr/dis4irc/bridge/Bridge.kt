@@ -49,8 +49,8 @@ class Bridge(private val main: Dis4IRC, internal val config: BridgeConfiguration
             discordConn.start()
             ircConn.start()
         } catch (ex: Exception) { // just catch everything - "conditions that a reasonable application might want to catch"
-            logger.error("Unable to initialize bridge connections: $ex")
-            ex.printStackTrace()
+            logger.error("Unable to initialize bridge connections: {}", ex.message ?: ex.toString())
+            logger.debug("Exception while starting bridge", ex)
             this.shutdown(inErr = true)
             return
         }

@@ -117,6 +117,6 @@ data class WebhookMapping(
 ) {
     /** toString with no sensitive info */
     fun toLoggable(): String {
-        return "WebhookMapping(discordChannel='$discordChannel', webhookUrl='${webhookUrl.substring(0, 60)}')"
+        return "WebhookMapping(discordChannel='$discordChannel', webhookUrl='${webhookUrl.take(50)}')"
     }
 }

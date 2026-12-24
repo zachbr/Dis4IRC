@@ -131,10 +131,10 @@ class Dis4IRC(args: Array<String>) {
         config.saveConfig()
 
         Runtime.getRuntime().addShutdownHook(Thread {
+            logger.debug("Shutting down from runtime shutdown hook")
             shuttingDown = true
             kotlin.runCatching { saveBridgeData(SAVED_DATA_PATH) }.onFailure {
-                logger.error("Unable to save bridge data: $it")
-                it.printStackTrace()
+                logger.error("Unable to save bridge data", it)
             }
             ArrayList(bridgesByName.values).forEach { it.shutdown() }
         })
@@ -146,7 +146,15 @@ class Dis4IRC(args: Array<String>) {
     private fun startBridge(node: CommentedConfigurationNode, savedData: JSONObject) {
         logger.info("Starting bridge: ${node.key()}")
 
-        val bridgeConf = node.toBridgeConfiguration()
+        val bridgeConf = try {
+            node.toBridgeConfiguration()
+        } catch (ex: IllegalArgumentException) {
+            logger.error(ex.message)
+            logger.error("Exiting. Fix the errors above in $configPath and start Dis4IRC again.")
+            logger.debug("Invalid bridge configuration", ex)
+            exitProcess(1)
+        }
+
         val bridge = Bridge(this, bridgeConf)
 
         if (bridgesByName[bridgeConf.bridgeName] != null) {
@@ -171,8 +179,7 @@ class Dis4IRC(args: Array<String>) {
             logger.info("No bridges running - Exiting")
 
             kotlin.runCatching { saveBridgeData(SAVED_DATA_PATH) }.onFailure {
-                logger.error("Unable to save bridge data: $it")
-                it.printStackTrace()
+                logger.error("Unable to save bridge data", it)
             }
 
             val anyErr = bridgesInErr.isNotEmpty()

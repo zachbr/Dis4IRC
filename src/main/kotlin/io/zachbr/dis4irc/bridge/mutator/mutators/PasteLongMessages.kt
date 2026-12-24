@@ -269,7 +269,7 @@ class PasteLongMessages(val bridge: Bridge, config: CommentedConfigurationNode) 
 
                 override fun onFailure(call: Call, e: IOException) {
                     logger.error("Unable to make outgoing call to paste service! $e")
-                    e.printStackTrace()
+                    logger.debug("Paste service call failed", e)
 
                     errorConsumer.accept(Response(Response.Type.FAILURE, null, null, null))
                 }

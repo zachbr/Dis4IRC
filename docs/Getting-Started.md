@@ -22,11 +22,8 @@ $ java -jar Dis4IRC-1.7.4.jar
 [18:23:19] [init] [INFO] - Log level set to INFO
 [18:23:19] [init] [INFO] - Starting bridge: default
 [18:23:19] [init] [ERROR] - Discord API key left empty for bridge: default
-Exception in thread "main" java.lang.IllegalArgumentException: Cannot start default bridge with above configuration errors!
-	at io.zachbr.dis4irc.config.ConfigurationUtilsKt.toBridgeConfiguration(ConfigurationUtils.kt:238)
-	at io.zachbr.dis4irc.Dis4IRC.startBridge(Dis4IRC.kt:132)
-	at io.zachbr.dis4irc.Dis4IRC.<init>(Dis4IRC.kt:103)
-	at io.zachbr.dis4irc.Dis4IRCKt.main(Dis4IRC.kt:35)
+[18:23:19] [init] [ERROR] - Invalid configuration for bridge: default
+[18:23:19] [init] [ERROR] - Exiting. Fix the errors above in config.hocon and start Dis4IRC again.
 ```
 
 As you can see, there was an error reading the Discord API key from the config file,

@@ -9,10 +9,12 @@
 package io.zachbr.dis4irc.bridge.pier.irc
 
 import net.engio.mbassy.listener.Handler
+import org.kitteh.irc.client.library.event.client.ClientNegotiationCompleteEvent
 import org.kitteh.irc.client.library.event.client.ClientReceiveCommandEvent
 import org.kitteh.irc.client.library.event.client.ClientReceiveNumericEvent
 import org.kitteh.irc.client.library.event.connection.ClientConnectionClosedEvent
 import org.kitteh.irc.client.library.event.connection.ClientConnectionEstablishedEvent
+import org.kitteh.irc.client.library.event.connection.ClientConnectionFailedEvent
 import org.kitteh.irc.client.library.feature.filter.CommandFilter
 
 private const val LAST_DISCONNECT_DELTA = 30_000 // ms
@@ -26,6 +28,9 @@ class IrcConnectionListener(private val pier: IrcPier) {
     private val logger = pier.logger
     private var lastDisconnect = System.currentTimeMillis()
     private var numRecentDisconnects = -1
+
+    @Volatile
+    private var hasEverConnected = false
 
     @Handler
     fun onConnectionEstablished(event: ClientConnectionEstablishedEvent) {
@@ -88,5 +93,25 @@ class IrcConnectionListener(private val pier: IrcPier) {
             // the first parameter is our own nick
             logger.warn("IRC server error ${event.numeric}: ${event.parameters.drop(1).joinToString(" ")}")
         }
+    }
+
+    @Handler
+    fun onNegotiationComplete(event: ClientNegotiationCompleteEvent) {
+        hasEverConnected = true
+    }
+
+    @Handler
+    fun onConnectionFailed(event: ClientConnectionFailedEvent) {
+        val cause = event.cause.toNullable()
+        logger.debug("IRC connection failure", cause)
+
+        if (hasEverConnected) {
+            logger.warn("Unable to reconnect to IRC, will retry: $cause")
+            return
+        }
+
+        logger.error("Unable to connect to IRC, check the server settings: $cause")
+        event.setAttemptReconnect(false)
+        this.pier.signalShutdown(inErr = true)
     }
 }

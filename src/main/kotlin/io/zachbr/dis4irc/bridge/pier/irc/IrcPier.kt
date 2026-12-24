@@ -16,6 +16,7 @@ import io.zachbr.dis4irc.bridge.pier.Pier
 import org.kitteh.irc.client.library.Client
 import org.kitteh.irc.client.library.Client.Builder.Server.SecurityType
 import org.kitteh.irc.client.library.element.Channel
+import org.kitteh.irc.client.library.exception.KittehConnectionException
 import org.slf4j.Logger
 import java.time.Instant
 import java.util.regex.Pattern
@@ -47,7 +48,11 @@ class IrcPier(private val bridge: Bridge) : Pier {
 
         // build without connecting
         ircConn = builder.then().build()
-        ircConn.client.exceptionListener.setConsumer { bridge.logger.warn("Exception from IRC API:", it)}
+        ircConn.client.exceptionListener.setConsumer {
+            logger.debug("Exception from KICL", it)
+            if (it is KittehConnectionException && !it.isFatal) return@setConsumer // see IrcConnectionListener
+            logger.warn("Exception from IRC API: {}", it.message)
+        }
 
         // listeners
         ircConn.eventManager.registerEventListener(IrcConnectionListener(this))
@@ -66,7 +71,7 @@ class IrcPier(private val bridge: Bridge) : Pier {
         referenceLengthLimit = bridge.config.irc.discordReplyContextLimit
 
         // connect
-        ircConn.connect()
+        ircConn.connect() // returns immediately, only starts the connection process
     }
 
     override fun onShutdown() {
